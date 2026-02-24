@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+current_script_path=${BASH_SOURCE[0]}
+plugin_dir=$(dirname "$(dirname "${current_script_path}")")
+
+# shellcheck source=../lib/utils.bash
+source "${plugin_dir}/lib/utils.bash"
+
+if [ "${ASDF_INSTALL_TYPE}" != "version" ]; then
+  fail "asdf-${TOOL_NAME} supports release installs only"
+fi
+
+(
+  mkdir -p "${ASDF_INSTALL_PATH}"
+
+  release_file="${ASDF_DOWNLOAD_PATH}/${TOOL_NAME}-${ASDF_INSTALL_VERSION}.tar.gz"
+
+  tar -xzf "${release_file}" -C "${ASDF_INSTALL_PATH}" --strip-components=1
+
+  echo "${TOOL_NAME} ${ASDF_INSTALL_VERSION} source installed to ${ASDF_INSTALL_PATH}"
+  echo ""
+  echo "To build on macOS:"
+  echo "  cd ${ASDF_INSTALL_PATH}"
+  echo "  pod install"
+  echo "  xcodebuild -workspace alt-tab-macos.xcworkspace -scheme alt-tab-macos -configuration Release"
+) || (
+  rm -rf "${ASDF_INSTALL_PATH}"
+  fail "An error occurred while installing ${TOOL_NAME} ${ASDF_INSTALL_VERSION}."
+)
